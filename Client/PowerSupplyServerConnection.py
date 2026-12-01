@@ -9,6 +9,7 @@ import time
 from MessagingConnection import MessagingConnection
 from WireAnalogDigitalConversion import WireAnalogDigitalConversion
 from lvhv_protocol_generated import HV_DAC_MAX
+from TripResetGuards import load_trip_reset_guards, require_trip_reset_allowed
 
 MAXDACALLOWED = HV_DAC_MAX
 DAC_LOG_PATH = '/tmp/lvhv-dac-values.log'
@@ -34,11 +35,14 @@ class SharedValue:
         self.lock.release()
 
 class PowerSupplyServerConnection():
-    def __init__(self, host, port, header='/etc/mu2e-tracker-lvhv-tools/commands.h', cpath=None, psu_label=None):
+    def __init__(self, host, port, header='/etc/mu2e-tracker-lvhv-tools/commands.h', cpath=None, psu_label=None, trip_reset_guards=None):
         self.host = host
         self.port = port
         self.psu_label = psu_label if psu_label is not None else host
         self.header = header
+        self.trip_reset_guards_path = os.path.abspath(os.path.expanduser(
+            trip_reset_guards or os.path.join(os.path.dirname(os.path.abspath(header)), 'trip-reset-guards.json')))
+        load_trip_reset_guards(self.trip_reset_guards_path)
         self.reestablish()
 
         self.specials = {}
@@ -99,6 +103,8 @@ class PowerSupplyServerConnection():
         self.connection.close()
 
     def WriteRead(self, command, channel=None, numeric=None):
+        if command == 'reset_trip':
+            require_trip_reset_allowed(self, channel)
         ckey = 'COMMAND_%s' % command
         tkey = 'TYPE_%s' % self.types[command]
         if channel is None:

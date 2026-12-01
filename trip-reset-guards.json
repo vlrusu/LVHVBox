@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "blocked": [
+    {
+      "psu": "psu2",
+      "channels": [
+        3
+      ],
+      "label": "MN115",
+      "reason": "Operator reported channel cannot be controlled. Do not clear this trip."
+    }
+  ]
+}
