@@ -13,6 +13,10 @@ from lvhv_protocol_generated import HV_DAC_MAX
 MAXDACALLOWED = HV_DAC_MAX
 DAC_LOG_PATH = '/tmp/lvhv-dac-values.log'
 
+class HVRampTripped(RuntimeError):
+    """Carry a detected trip out of nested ramp steps without losing its cause."""
+
+
 class SharedValue:
     def __init__(self, value):
         self.value = value
@@ -264,7 +268,7 @@ class PowerSupplyServerConnection():
                     self._timed_dac_set(channel, 0, pause)
                     return self.QueryWireVoltage(channel)
                 print('error: channel %d tripped; stopping ramp' % channel)
-                return None
+                raise HVRampTripped('trip status set')
             target = current + step
             if target < 0:
                 self._timed_dac_set(channel, 0, pause)
@@ -294,7 +298,7 @@ class PowerSupplyServerConnection():
                     self._timed_dac_set(channel, 0, pause)
                     return self.QueryWireVoltage(channel)
                 print('error: channel %d tripped; stopping ramp' % channel)
-                return None
+                raise HVRampTripped('trip status set')
             current = self._take_dac_steps(channel, step, readback, pause, trip_zero)
             if current is None:
                 return None
@@ -313,6 +317,14 @@ class PowerSupplyServerConnection():
         return rv
 
     def _set_wire_voltage(self, channel, voltage):
+        try:
+            return self._ramp_wire_voltage(channel, voltage)
+        except HVRampTripped as error:
+            # Keep the result-string API used by both the CLI and GUI. None
+            # from a ramp step is reserved for an actual rejected DAC target.
+            return str(error)
+
+    def _ramp_wire_voltage(self, channel, voltage):
         volts_per_dac = 0.1
         max_step = 50
         max_readback = 10
