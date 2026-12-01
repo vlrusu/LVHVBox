@@ -496,7 +496,7 @@ if __name__ == '__main__':
                         help='JSON file of HV channels to skip by default')
     parser.add_argument('--ignore-hv-off-defaults', action='store_true',
                         help='Ramp requested channels even if listed in HV off defaults')
-    parser.add_argument('--header', type=str, dest='header', default='/etc/mu2e-tracker-lvhv-tools/commands.h')
+    parser.add_argument('--header', type=str, dest='header', default=os.path.abspath(os.path.join(SCRIPT_DIR, '..', 'commands.h')))
 
     args = parser.parse_args()
     try:
