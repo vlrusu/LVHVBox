@@ -72,6 +72,31 @@ class AlarmPolicy(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'Invalid alarm policy'):
                     alarm_policy.load_policy()
 
+    def test_environment_alerts_use_fully_qualified_fleet_hosts_by_default(self):
+        script = r'''
+import os, runpy, socket, sys, types
+
+def forbidden(*args, **kwargs):
+    raise AssertionError('Import must not connect to a PSU')
+
+socket.create_connection = forbidden
+sys.modules['requests'] = types.ModuleType('requests')
+path = sys.argv[1]
+key = 'I2C_SENSOR_ALERTS_LVHV_HOST_SUFFIX'
+expected = [f'mu2e-trk-psu{index}.fnal.gov' for index in range(18)]
+assert runpy.run_path(path)['build_fleet_hosts']() == expected
+os.environ[key] = '.example.test'
+assert runpy.run_path(path)['build_fleet_hosts']() == [
+    f'mu2e-trk-psu{index}.example.test' for index in range(18)
+]
+'''
+        environment = {key: value for key, value in os.environ.items()
+                       if not key.startswith('I2C_SENSOR_ALERTS_')}
+        result = subprocess.run([sys.executable, '-c', script,
+                                 str(ROOT / 'i2c-sensor-alerts/i2c-sensor-alerts.py')],
+                                env=environment, capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_all_four_monitors_use_custom_policy_and_ignore_old_numeric_overrides(self):
         custom = copy.deepcopy(self.policy)
         custom['roc_temperature'].update(high_c=42, consecutive_high_samples=4,

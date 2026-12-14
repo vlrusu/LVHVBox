@@ -31,6 +31,10 @@ By default the alert service targets:
 - port `12000`
 - LV `powerOff` channel `6` on each host
 
+The `.fnal.gov` suffix also applies when the optional alert environment file
+is absent. Set `I2C_SENSOR_ALERTS_LVHV_HOST_SUFFIX` to override it for another
+deployment.
+
 ## Files
 
 - `i2c-sensor-alerts.py`: notifier loop
