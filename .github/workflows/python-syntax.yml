@@ -20,5 +20,11 @@ jobs:
         run: python -m unittest discover -s Client/tests -p test_python_syntax.py -v
       - name: Validate shared alarm policy and monitor configuration
         run: python -m unittest discover -s Client/tests -p test_alarm_policy.py -v
+      - name: Exercise protection alarms with synthetic inputs
+        run: |
+          python -m unittest discover -s i2c-sensor-alerts/tests -v
+          python -m unittest discover -s roc-temperature-monitor/tests -v
+          python -m unittest discover -s network-watch/tests -v
+          python -m unittest discover -s Client/tests -p test_shared_protocol.py -v
       - name: Test RS485 discovery and notification behavior with simulated hardware
         run: python -m unittest discover -s rs485-server/tests -v

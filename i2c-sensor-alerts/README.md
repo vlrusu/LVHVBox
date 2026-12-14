@@ -79,3 +79,21 @@ Numeric `I2C_SENSOR_ALERTS_*` threshold/timing overrides are no longer read.
 Edit the shared policy file, validate it and restart the monitor to apply changes.
 `LVHV_ALARM_POLICY` selects a different policy file when explicitly needed;
 credentials and target host settings remain outside the policy.
+
+## Synthetic protection tests
+
+Run the following from the LVHVBox checkout. The environmental suite feeds
+synthetic BME680 data through the real alert loop and keeps every encoded LVHV
+request in memory. It covers threshold boundaries, stale or missing data,
+latch recovery, dry-run behavior, and partial fleet delivery. The other suites
+exercise ROC temperature and coverage, network isolation, and GPIO AC-loss
+protection. The protocol tests use fake connections or loopback fixtures.
+
+```bash
+python3 -m unittest discover -s i2c-sensor-alerts/tests -v
+python3 -m unittest discover -s roc-temperature-monitor/tests -v
+python3 -m unittest discover -s network-watch/tests -v
+python3 -m unittest discover -s Client/tests -p test_shared_protocol.py -v
+```
+
+GitHub Actions runs the same suites on pushes and pull requests.
